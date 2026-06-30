@@ -9,6 +9,7 @@ import { useMarkdown } from './hooks/useMarkdown.js';
 import { useStats } from './hooks/useStats.js';
 import { SAMPLE } from './sample.js';
 import { download, buildStandaloneHtml } from './utils/download.js';
+import { textToMarkdown, hasStructuralMarkdown } from './utils/textToMarkdown.js';
 
 const HLJS_LIGHT = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
 const HLJS_DARK = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
@@ -30,6 +31,7 @@ const App = () => {
   const [sync, setSync] = useState(true);
   const [ratio, setRatio] = useState(0.5);
   const [copied, setCopied] = useState(false);
+  const [converted, setConverted] = useState(false);
 
   const editorRef = useRef(null);
   const previewRef = useRef(null);
@@ -85,6 +87,38 @@ const App = () => {
     }
   }, [html]);
 
+  const convertText = useCallback(() => {
+    setMd((current) => textToMarkdown(current));
+    setConverted(true);
+    setTimeout(() => setConverted(false), 1400);
+  }, []);
+
+  const handlePaste = useCallback((e) => {
+    const pastedText = e.clipboardData?.getData('text/plain');
+    if (!pastedText) return;
+
+    const converted = textToMarkdown(pastedText);
+    // Only intercept if the conversion produced structural markdown (headings/lists/code)
+    if (converted === pastedText || !hasStructuralMarkdown(converted)) return;
+
+    e.preventDefault();
+
+    const textarea = editorRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    setMd((current) => current.slice(0, start) + converted + current.slice(end));
+
+    // Restore cursor to end of inserted text after React re-renders
+    requestAnimationFrame(() => {
+      if (editorRef.current) {
+        const pos = start + converted.length;
+        editorRef.current.selectionStart = editorRef.current.selectionEnd = pos;
+      }
+    });
+  }, []);
+
   const downloadMd = useCallback(() => {
     download(md, 'document.md', 'text/markdown');
   }, [md]);
@@ -105,6 +139,8 @@ const App = () => {
         setSync={setSync}
         copied={copied}
         copyHtml={copyHtml}
+        converted={converted}
+        convertText={convertText}
         downloadMd={downloadMd}
         downloadHtml={downloadHtml}
       />
@@ -121,6 +157,7 @@ const App = () => {
                   value={md}
                   onChange={setMd}
                   onScroll={onEditorScroll}
+                  onPaste={handlePaste}
                   ratio={ratio}
                 />
                 <Divider onMouseDown={startDrag} />

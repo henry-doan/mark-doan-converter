@@ -2,7 +2,7 @@ import { memo } from 'react';
 
 const BTN = 'text-xs font-medium border border-warm-line2 dark:border-dark-border bg-warm-panel dark:bg-dark-panel text-warm-ink dark:text-dark-text rounded-lg px-3 py-1.5 hover:border-accent dark:hover:border-accent transition-colors font-display cursor-pointer';
 
-const Header = memo(({ view, setView, isDark, toggleTheme, sync, setSync, copied, copyHtml, downloadMd, downloadHtml }) => {
+const Header = memo(({ view, setView, isDark, toggleTheme, sync, setSync, copied, copyHtml, converted, convertText, downloadMd, downloadHtml }) => {
   return (
     <header className="flex items-center gap-3 px-4 py-2.5 bg-warm-panel dark:bg-dark-panel border-b border-warm-line dark:border-dark-border shrink-0 z-10">
 
@@ -57,6 +57,10 @@ const Header = memo(({ view, setView, isDark, toggleTheme, sync, setSync, copied
       </button>
 
       {/* Actions */}
+      <button onClick={convertText} className={BTN} title="Convert plain text in editor to Markdown">
+        {converted ? 'Converted ✓' : 'Text → MD'}
+      </button>
+
       <button onClick={copyHtml} className={BTN}>
         {copied ? 'Copied ✓' : 'Copy HTML'}
       </button>
